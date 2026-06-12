@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Biz 수입 & 렌탈 통합 가계부</title>
+  
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="data:application/json;charset=utf-8,%7B%22name%22%3A%22Biz%20%EC%88%98%EC%9E%85%20%26%20%EB%A0%8C%ED%83%88%20%EA%B0%80%EA%B3%84%EB%B6%80%22%2C%22short_name%22%3A%22Biz%EA%B0%80%EA%B3%84%EB%B6%80%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%230f172a%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A%2F%2Fcdn-icons-png.flaticon.com%2F512%2F2845%2F2845700.png%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fpng%22%7D%5D%7D">
+
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800 font-sans pb-12">
+
+  <header class="bg-slate-950 text-white sticky top-0 z-10 shadow-md">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+      <div class="flex items-center gap-3">
+        <div class="bg-indigo-600 text-white p-2.5 rounded-2xl shadow-lg shadow-indigo-900/40">
+          <i data-lucide="briefcase" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-extrabold tracking-tight">Biz 수입 & 렌탈 통합 가계부</h1>
+          <p class="text-xs text-slate-300">수리일 정비 일람 및 월간 렌탈 입금 대장 관리자</p>
+        </div>
+      </div>
+      <div id="share-area" class="text-xs text-slate-400 py-2 font-medium">연동 인프라 확인 중...</div>
+    </div>
+  </header>
+
+  <div class="max-w-5xl mx-auto px-4 mt-6">
+    <div class="bg-white p-1.5 rounded-2xl border border-slate-200 flex gap-1 shadow-sm">
+      <button id="tab-sales" class="flex-1 py-3 px-4 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 bg-slate-900 text-white shadow-md">
+        <i data-lucide="trending-up" class="w-4 h-4"></i>
+        <span>수입 및 매출 관리</span>
+      </button>
+      <button id="tab-rentals" class="flex-1 py-3 px-4 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900 hover:bg-slate-50">
+        <i data-lucide="package" class="w-4 h-4"></i>
+        <span>렌탈 및 대여 관리</span>
+      </button>
+    </div>
+  </div>
+
+  <section class="max-w-5xl mx-auto px-4 mt-4">
+    <div id="stats-container" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+  </section>
+
+  <main class="max-w-5xl mx-auto px-4 mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div class="lg:col-span-5 flex flex-col gap-6">
+      <div id="form-sales" class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
+        <h3 class="text-lg font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+          <i data-lucide="plus" class="w-5 h-5 text-indigo-600"></i>신규 매출/수입 등록
+        </h3>
+        <form id="sales-submit-form" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-500 mb-1.5">거래처 / 프로젝트명</label>
+            <input type="text" id="input-client" placeholder="예: (주)한빛소프트" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none" required />
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1.5">금액 (₩)</label>
+              <input type="number" id="input-amount" placeholder="0" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-bold focus:outline-none" required />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1.5">수리 날짜 (선택)</label>
+              <input type="date" id="input-repair-date" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-500 mb-2">증빙 및 발행 유형</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" id="btn-method-tax" class="method-btn py-2 px-2 text-xs font-bold rounded-xl border flex flex-col items-center border-indigo-600 bg-indigo-50 text-indigo-700" data-method="tax">세금계산서</button>
+              <button type="button" id="btn-method-card" class="method-btn py-2 px-2 text-xs font-bold rounded-xl border flex flex-col items-center border-slate-200 text-slate-600" data-method="card">카드 매출</button>
+              <button type="button" id="btn-method-cash" class="method-btn py-2 px-2 text-xs font-bold rounded-xl border flex flex-col items-center border-slate-200 text-slate-600" data-method="cash">현금/영수증</button>
+            </div>
+          </div>
+          <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-3 rounded-xl font-bold text-sm shadow-md flex items-center justify-center gap-2">수입 내역 저장하기</button>
+        </form>
+      </div>
+
+      <div id="form-rentals" class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm hidden">
+        <h3 class="text-lg font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+          <i data-lucide="plus" class="w-5 h-5 text-indigo-600"></i>신규 렌탈/대여 등록
+        </h3>
+        <form id="rentals-submit-form" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-500 mb-1.5">렌탈 물품 이름</label>
+            <input type="text" id="input-rental-item" placeholder="예: 촬영용 카메라 세트 A" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none" required />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-500 mb-1.5">월 대여금액 (₩)</label>
+            <input type="number" id="input-rental-amount" placeholder="0" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-bold focus:outline-none" required />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1.5">대여 시작 날짜</label>
+              <input type="date" id="input-rental-start" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1.5">대여 종료 날짜</label>
+              <input type="date" id="input-rental-end" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none" />
+            </div>
+          </div>
+          <div class="border-t border-slate-100 pt-3 space-y-3">
+            <span class="block text-[11px] font-extrabold text-indigo-600 uppercase">임차인 정보</span>
+            <input type="text" id="input-renter-name" placeholder="고객사명/이름" class="w-full px-4 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none" required />
+            <input type="text" id="input-renter-phone" placeholder="전화번호" class="w-full px-4 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none" />
+          </div>
+          <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-xl font-bold text-sm shadow-md flex items-center justify-center gap-2">렌탈 계약 등록</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="lg:col-span-7 flex flex-col gap-4">
+      <div id="list-container" class="space-y-3"></div>
+    </div>
+  </main>
+
+  <script>
+    // 브라우저 저장소(localStorage)에서 데이터 불러오기 또는 초기화
+    let state = {
+      activeTab: 'sales',
+      sales: JSON.parse(localStorage.getItem('biz_sales')) || [
+        { id: '1', client: '테스트 거래처(주)', amount: 550000, repairDate: '2026-06-11', paymentMethod: 'tax', isCompleted: false, createdAt: Date.now() }
+      ],
+      rentals: JSON.parse(localStorage.getItem('biz_rentals')) || [
+        { id: '1', rentalItem: '대형 빔프로젝터 X-100', amount: 120000, renterName: '김철수', renterPhone: '010-1234-5678', rentalStartDate: '2026-06-01', rentalEndDate: '2026-12-01', isCompleted: false, createdAt: Date.now() }
+      ],
+      selectedMethod: 'tax'
+    };
+
+    // 데이터를 로컬 저장소에 저장하는 함수
+    function saveToLocalStorage() {
+      localStorage.setItem('biz_sales', JSON.stringify(state.sales));
+      localStorage.setItem('biz_rentals', JSON.stringify(state.rentals));
+    }
+
+    const tabSalesBtn = document.getElementById('tab-sales');
+    const tabRentalsBtn = document.getElementById('tab-rentals');
+    const formSales = document.getElementById('form-sales');
+    const formRentals = document.getElementById('form-rentals');
+    const listContainer = document.getElementById('list-container');
+    const statsContainer = document.getElementById('stats-container');
+    const shareArea = document.getElementById('share-area');
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderShareStatus();
+      updateUI();
+      
+      tabSalesBtn.addEventListener('click', () => switchTab('sales'));
+      tabRentalsBtn.addEventListener('click', () => switchTab('rentals'));
+
+      document.querySelectorAll('.method-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          document.querySelectorAll('.method-btn').forEach(b => b.className = 'method-btn py-2 px-2 text-xs font-bold rounded-xl border flex flex-col items-center border-slate-200 text-slate-600');
+          e.target.className = 'method-btn py-2 px-2 text-xs font-bold rounded-xl border flex flex-col items-center border-indigo-600 bg-indigo-50 text-indigo-700';
+          state.selectedMethod = e.target.getAttribute('data-method');
+        });
+      });
+
+      document.getElementById('sales-submit-form').addEventListener('submit', handleAddSale);
+      document.getElementById('rentals-submit-form').addEventListener('submit', handleAddRental);
+    });
+
+    function renderShareStatus() {
+      shareArea.innerHTML = `
+        <div class="bg-slate-900 rounded-xl p-1.5 flex items-center border border-slate-800">
+          <div class="px-3 py-1">
+            <div class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">장부 연동 모드</div>
+            <div class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+              <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400"></span>영구 저장 로컬 안전 장부
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      if (tab === 'sales') {
+        tabSalesBtn.className = 'flex-1 py-3 px-4 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 bg-slate-900 text-white shadow-md';
+        tabRentalsBtn.className = 'flex-1 py-3 px-4 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900 hover:bg-slate-50';
+        formSales.classList.remove('hidden');
+        formRentals.classList.add('hidden');
+      } else {
+        tabSalesBtn.className = 'flex-1 py-3 px-4 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900 hover:bg-slate-50';
+        tabRentalsBtn.className = 'flex-1 py-3 px-4 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 bg-slate-900 text-white shadow-md';
+        formSales.classList.add('hidden');
+        formRentals.classList.remove('hidden');
+      }
+      updateUI();
+    }
+
+    function updateUI() {
+      renderStats();
+      renderList();
+      if(window.lucide) lucide.createIcons();
+    }
+
+    function renderStats() {
+      if (state.activeTab === 'sales') {
+        const total = state.sales.reduce((sum, s) => sum + s.amount, 0);
+        const received = state.sales.filter(s => s.isCompleted).reduce((sum, s) => sum + s.amount, 0);
+        const outstanding = total - received;
+
+        statsContainer.innerHTML = `
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <span class="text-xs font-bold text-slate-500 uppercase">누적 총 매출액</span>
+            <h3 class="text-2xl font-extrabold text-slate-900 mt-2">₩${total.toLocaleString()}</h3>
+          </div>
+          <div class="bg-emerald-500 rounded-2xl p-5 shadow-sm text-white">
+            <span class="text-xs font-bold text-emerald-100 uppercase">수납 완료액</span>
+            <h3 class="text-2xl font-extrabold mt-2">₩${received.toLocaleString()}</h3>
+          </div>
+          <div class="bg-amber-500 rounded-2xl p-5 shadow-sm text-white">
+            <span class="text-xs font-bold text-amber-100 uppercase">매출 미수금액</span>
+            <h3 class="text-2xl font-extrabold mt-2">₩${outstanding.toLocaleString()}</h3>
+          </div>
+        `;
+      } else {
+        const total = state.rentals.reduce((sum, r) => sum + r.amount, 0);
+        const received = state.rentals.filter(r => r.isCompleted).reduce((sum, r) => sum + r.amount, 0);
+        const outstanding = total - received;
+
+        statsContainer.innerHTML = `
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <span class="text-xs font-bold text-slate-500 uppercase">전체 약정 렌탈 총액</span>
+            <h3 class="text-2xl font-extrabold text-indigo-900 mt-2">₩${total.toLocaleString()}</h3>
+          </div>
+          <div class="bg-teal-600 rounded-2xl p-5 shadow-sm text-white">
+            <span class="text-xs font-bold text-teal-100 uppercase">렌탈 수납완료 총액</span>
+            <h3 class="text-2xl font-extrabold mt-2">₩${received.toLocaleString()}</h3>
+          </div>
+          <div class="bg-amber-500 rounded-2xl p-5 shadow-sm text-white">
+            <span class="text-xs font-bold text-amber-100 uppercase">렌탈 미수금액</span>
+            <h3 class="text-2xl font-extrabold mt-2">₩${outstanding.toLocaleString()}</h3>
+          </div>
+        `;
+      }
+    }
+
+    function renderList() {
+      listContainer.innerHTML = '';
+
+      if (state.activeTab === 'sales') {
+        if (state.sales.length === 0) {
+          listContainer.innerHTML = `<div class="bg-white rounded-2xl py-12 text-center text-slate-400 text-sm font-semibold border border-slate-200">해당하는 매출 내역이 없습니다.</div>`;
+          return;
+        }
+
+        state.sales.forEach(item => {
+          const card = document.createElement('div');
+          card.className = `bg-white rounded-2xl border p-4 flex items-center justify-between gap-3 ${item.isCompleted ? 'border-slate-200 opacity-90' : 'border-amber-300 ring-1 ring-amber-100'}`;
+          card.innerHTML = `
+            <div class="flex items-center gap-3 min-w-0">
+              <button class="p-1.5 rounded-xl shrink-0 ${item.isCompleted ? 'text-emerald-500 bg-emerald-50' : 'text-amber-500 bg-amber-50'}" onclick="toggleSaleStatus('${item.id}')">
+                <i data-lucide="${item.isCompleted ? 'check-square' : 'x-circle'}" class="w-5 h-5"></i>
+              </button>
+              <div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <h4 class="font-extrabold text-slate-900 text-sm truncate">${item.client}</h4>
+                  <span class="text-[10px] px-2 py-0.5 rounded font-bold bg-indigo-100 text-indigo-800">${item.paymentMethod.toUpperCase()}</span>
+                </div>
+                ${item.repairDate ? `<div class="flex items-center gap-1 text-[11px] text-indigo-600 font-bold mt-1 bg-indigo-50/50 px-2 py-0.5 rounded-md w-fit"><i data-lucide="wrench" class="w-3 h-3"></i>정비일: ${item.repairDate}</div>` : ''}
+              </div>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <div class="text-right">
+                <div class="text-base font-black text-slate-900">₩${item.amount.toLocaleString()}</div>
+                <span class="text-[10px] font-bold ${item.isCompleted ? 'text-emerald-600 bg-emerald-50' : 'text-amber-600 bg-amber-50'} px-1.5 py-0.5 rounded border">${item.isCompleted ? '수납완료' : '미수금'}</span>
+              </div>
+              <button class="p-2 text-slate-400 hover:text-rose-600 transition-colors" onclick="deleteSale('${item.id}')">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          `;
+          listContainer.appendChild(card);
+        });
+      } else {
+        if (state.rentals.length === 0) {
+          listContainer.innerHTML = `<div class="bg-white rounded-2xl py-12 text-center text-slate-400 text-sm font-semibold border border-slate-200">등록된 렌탈 내역이 없습니다.</div>`;
+          return;
+        }
+
+        state.rentals.forEach(item => {
+          const card = document.createElement('div');
+          card.className = `bg-white rounded-2xl border p-4 flex items-center justify-between gap-3 ${item.isCompleted ? 'border-slate-200 opacity-90' : 'border-amber-300 ring-1 ring-amber-100'}`;
+          card.innerHTML = `
+            <div class="flex items-center gap-3 min-w-0">
+              <button class="p-1.5 rounded-xl shrink-0 ${item.isCompleted ? 'text-teal-600 bg-teal-50' : 'text-amber-500 bg-amber-50'}" onclick="toggleRentalStatus('${item.id}')">
+                <i data-lucide="${item.isCompleted ? 'check-square' : 'x-circle'}" class="w-5 h-5"></i>
+              </button>
+              <div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <h4 class="font-extrabold text-slate-900 text-sm truncate"><i data-lucide="package" class="w-4 h-4 inline mr-1 text-slate-400"></i>${item.rentalItem}</h4>
+                  <span class="text-[10px] bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded font-bold">${item.renterName}</span>
+                </div>
+                <div class="text-[11px] text-slate-500 mt-1">기간: ${item.rentalStartDate || '미정'} ~ ${item.rentalEndDate || '미정'}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <div class="text-right">
+                <div class="text-base font-black text-slate-900">₩${item.amount.toLocaleString()}</div>
+                <span class="text-[10px] font-bold ${item.isCompleted ? 'text-teal-600 bg-teal-50' : 'text-amber-600 bg-amber-50'} px-1.5 py-0.5 rounded border">${item.isCompleted ? '계약완료' : '렌탈중'}</span>
+              </div>
+              <button class="p-2 text-slate-400 hover:text-rose-600 transition-colors" onclick="deleteRental('${item.id}')">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          `;
+          listContainer.appendChild(card);
+        });
+      }
+    }
+
+    function handleAddSale(e) {
+      e.preventDefault();
+      const client = document.getElementById('input-client').value;
+      const amount = Number(document.getElementById('input-amount').value);
+      const repairDate = document.getElementById('input-repair-date').value;
+
+      const newSale = {
+        id: Date.now().toString(),
+        client,
+        amount,
+        repairDate,
+        paymentMethod: state.selectedMethod,
+        isCompleted: false,
+        createdAt: Date.now()
+      };
+
+      state.sales.unshift(newSale);
+      saveToLocalStorage(); // 변경사항 저장
+      document.getElementById('sales-submit-form').reset();
+      updateUI();
+      alert("수입 매출 내역이 등록되었습니다.");
+    }
+
+    function handleAddRental(e) {
+      e.preventDefault();
+      const rentalItem = document.getElementById('input-rental-item').value;
+      const amount = Number(document.getElementById('input-rental-amount').value);
+      const rentalStartDate = document.getElementById('input-rental-start').value;
+      const rentalEndDate = document.getElementById('input-rental-end').value;
+      const renterName = document.getElementById('input-renter-name').value;
+      const renterPhone = document.getElementById('input-renter-phone').value;
+
+      const newRental = {
+        id: Date.now().toString(),
+        rentalItem,
+        amount,
+        rentalStartDate,
+        rentalEndDate,
+        renterName,
+        renterPhone,
+        isCompleted: false,
+        createdAt: Date.now()
+      };
+
+      state.rentals.unshift(newRental);
+      saveToLocalStorage(); // 변경사항 저장
+      document.getElementById('rentals-submit-form').reset();
+      updateUI();
+      alert("렌탈 계약이 등록되었습니다.");
+    }
+
+    window.toggleSaleStatus = function(id) {
+      const item = state.sales.find(s => s.id === id);
+      if (item) item.isCompleted = !item.isCompleted;
+      saveToLocalStorage();
+      updateUI();
+    };
+
+    window.toggleRentalStatus = function(id) {
+      const item = state.rentals.find(r => r.id === id);
+      if (item) item.isCompleted = !item.isCompleted;
+      saveToLocalStorage();
+      updateUI();
+    };
+
+    window.deleteSale = function(id) {
+      if (confirm("이 매출 내역을 삭제하시겠습니까?")) {
+        state.sales = state.sales.filter(s => s.id !== id);
+        saveToLocalStorage();
+        updateUI();
+      }
+    };
+
+    window.deleteRental = function(id) {
+      if (confirm("이 렌탈 정보를 삭제하시겠습니까?")) {
+        state.rentals = state.rentals.filter(r => r.id !== id);
+        saveToLocalStorage();
+        updateUI();
+      }
+    };
+
+    // 서비스 워커 등록 (PWA 앱 작동용 최소 스크립트)
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('data:application/javascript;charset=utf-8,self.addEventListener(%27fetch%27%2C%20e%20%3D%3E%20e.respondWith(fetch(e.request)))%3B');
+    }
+  </script>
+</body>
+</html>
